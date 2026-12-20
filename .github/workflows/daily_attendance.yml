@@ -1,0 +1,81 @@
+name: Daily attendance
+on:
+  schedule:
+    - cron: '0 16 * * *'
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Report type
+        type: choice
+        required: true
+        default: daily
+        options:
+          - daily
+          - monthly
+      day:
+        description: Day (1-31, daily mode only)
+        required: false
+        type: string
+      month:
+        description: Month (1-12)
+        required: false
+        type: string
+      year:
+        description: Four-digit year
+        required: false
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: attendance
+  cancel-in-progress: false
+
+jobs:
+  attendance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests
+          python -m playwright install --with-deps chromium
+      - run: python main.py
+        env:
+          REPORT_MODE: ${{ github.event.schedule == '0 0 1 * *' && 'previous_month' || inputs.mode || 'daily' }}
+          DAY: ${{ inputs.day }}
+          MONTH: ${{ inputs.month }}
+          YEAR: ${{ inputs.year }}
+          KIOTVIET_RETAILER: ${{ secrets.KIOTVIET_RETAILER }}
+          KIOTVIET_USERNAME: ${{ secrets.KIOTVIET_USERNAME }}
+          KIOTVIET_PASSWORD: ${{ secrets.KIOTVIET_PASSWORD }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          KV_USER: ${{ vars.KV_USER }}
+          KV_PASSWORD: ${{ vars.KV_PASSWORD }}
+          KV_LOGIN: ${{ vars.KV_LOGIN }}
+          KV_STAFF: ${{ vars.KV_STAFF }}
+          KV_ATTENDANCE: ${{ vars.KV_ATTENDANCE }}
+          KV_BRANCH: ${{ vars.KV_BRANCH }}
+          KV_OPTIONS: ${{ vars.KV_OPTIONS }}
+          KV_MONTH: ${{ vars.KV_MONTH }}
+          KV_APPLY: ${{ vars.KV_APPLY }}
+          KV_MORE: ${{ vars.KV_MORE }}
+          KV_EXPORT: ${{ vars.KV_EXPORT }}
+          KV_CONFIRM: ${{ vars.KV_CONFIRM }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: attendance-debug
+          path: debug/
+          retention-days: 3
+          if-no-files-found: warn

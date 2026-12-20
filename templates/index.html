@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>Báo cáo chấm công</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='attendance.css') }}">
+  <script src="{{ url_for('static', filename='attendance.js') }}" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon" aria-hidden="true">✓</div><div>Chấm công <small>KIOTVIET</small></div></div>
+    <nav aria-label="Điều hướng">
+      <a class="nav-active" href="/" aria-current="page">Tạo báo cáo</a>
+    </nav>
+    <div class="privacy"><span class="privacy-dot"></span><div><strong>Không gian riêng tư</strong><p>Tài khoản KiotViet chỉ được dùng trong lượt lấy dữ liệu.</p></div></div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><p class="breadcrumb">Quản lý nhân sự / Chấm công</p><h1>Tạo báo cáo chấm công</h1><p class="subtitle">Tải dữ liệu các chi nhánh và xuất báo cáo Excel theo thời gian bạn chọn.</p></div>
+      <div class="date-chip"><span>Giờ Việt Nam</span><strong id="today-label">{{ today }}</strong></div>
+    </header>
+    <div class="layout">
+      <form id="report-form" autocomplete="off">
+        <section class="card">
+          <div class="section-heading"><span class="step">1</span><div><h2>Tài khoản KiotViet</h2><p>Nhập thông tin tài khoản có quyền xem bảng chấm công.</p></div></div>
+          <label for="retailer">Tên gian hàng</label>
+          <div class="suffix-field"><input id="retailer" name="retailer" placeholder="tengianhang" required maxlength="63" pattern="[a-zA-Z0-9-]+" autocapitalize="none"><span>.kiotviet.vn</span></div>
+          <div class="field-grid">
+            <div><label for="username">Tên đăng nhập</label><input id="username" name="username" placeholder="Nhập tên tài khoản" required autocomplete="off"></div>
+            <div><label for="password">Mật khẩu</label><div class="password-field"><input id="password" name="password" type="password" placeholder="Nhập mật khẩu" required autocomplete="new-password"><button type="button" id="toggle-password" class="text-button" aria-label="Hiện mật khẩu">Hiện</button></div></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="section-heading"><span class="step">2</span><div><h2>Khoảng thời gian</h2><p>Chọn kiểu báo cáo và ngày cần lấy dữ liệu.</p></div></div>
+          <fieldset class="modes">
+            <legend class="sr-only">Kiểu báo cáo</legend>
+            <label class="mode"><input type="radio" name="mode" value="today"><span><strong>Hôm nay</strong><small>Chấm công trong ngày</small></span></label>
+            <label class="mode"><input type="radio" name="mode" value="manual" checked><span><strong>Manual</strong><small>Đầu tháng đến hôm nay</small></span></label>
+            <label class="mode"><input type="radio" name="mode" value="custom"><span><strong>Custom</strong><small>Ngày hoặc khoảng ngày</small></span></label>
+          </fieldset>
+          <div class="range-preview" id="range-preview"><span>Khoảng báo cáo</span><strong id="range-text"></strong></div>
+          <div class="field-grid custom-fields" id="custom-fields" hidden>
+            <div><label for="start">Từ ngày</label><input name="start" id="start" type="date" value="{{ first }}" max="{{ today }}"></div>
+            <div><label for="end">Đến ngày</label><input name="end" id="end" type="date" value="{{ today }}" max="{{ today }}"></div>
+            <p class="field-hint">Chọn hai ngày giống nhau để lấy một ngày cụ thể.</p>
+          </div>
+        </section>
+        <div class="actions"><p id="form-error" role="alert"></p><button class="primary" id="submit" type="submit">Tạo báo cáo Excel <span aria-hidden="true">→</span></button></div>
+      </form>
+      <aside class="result-column">
+        <section class="card result-card" aria-live="polite">
+          <div class="result-icon" aria-hidden="true">XLS</div>
+          <span class="status-tag" id="status-tag">Sẵn sàng</span>
+          <h2>Kết quả báo cáo</h2>
+          <p id="status-message">Sau khi nhập thông tin, báo cáo sẽ xuất hiện tại đây.</p>
+          <div id="loading" class="loading" hidden><div></div></div>
+          <div id="result" hidden>
+            <p class="file-name">BẢNG CHẤM CÔNG CHT.xlsx</p>
+            <pre id="summary"></pre>
+            <a id="download" class="primary download" href="#">Tải file Excel <span aria-hidden="true">↓</span></a>
+            <small class="expiry">File có thể tải trong 15 phút.</small>
+          </div>
+        </section>
+        <section class="card information"><h3>Báo cáo bao gồm</h3><ul><li>Tất cả chi nhánh có quyền truy cập</li><li>Mỗi chi nhánh một sheet Excel</li><li>Giờ vào, giờ ra và tổng giờ làm</li><li>Cảnh báo thiếu giờ chấm công</li></ul><div class="divider"></div><p>Quá trình lấy dữ liệu có thể mất vài phút. Bạn có thể giữ trang mở để theo dõi tiến độ.</p></section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
