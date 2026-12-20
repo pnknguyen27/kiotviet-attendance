@@ -7,9 +7,9 @@ from email.message import EmailMessage
 from config import required
 
 
-def send(subject, body, attachments):
+def send(subject, body, attachments, *, to=None):
     password = required("SMTP_PASSWORD")
-    recipients = [address.strip() for address in required("EMAIL_TO").split(",")]
+    recipients = [address.strip() for address in (to or required("EMAIL_TO")).split(",")]
     if any(not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>.]+(?:\.[^\s@,;<>.]+)+", address)
            for address in recipients):
         raise ValueError("EMAIL_TO contains an invalid email address")

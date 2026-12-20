@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản trị chấm công</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='attendance.css') }}">
+</head>
+<body class="auth-body">
+  <main class="auth-main">
+    <div class="auth-brand"><div class="brand-icon" aria-hidden="true">✓</div><span>Chấm công <small>KIOTVIET</small></span></div>
+    <section class="card auth-card">
+      {% if mode == "login" %}
+      <h1>Đăng nhập quản trị</h1>
+      <p class="subtitle">Truy cập hệ thống báo cáo chấm công riêng tư.</p>
+      {% elif mode == "forgot" %}
+      <h1>Quên mật khẩu?</h1>
+      <p class="subtitle">Liên kết đặt lại mật khẩu sẽ được gửi đến Gmail quản trị đã cấu hình.</p>
+      {% else %}
+      <h1>Đặt lại mật khẩu</h1>
+      <p class="subtitle">Tạo mật khẩu mới cho tài khoản quản trị.</p>
+      {% endif %}
+      {% if error %}<p class="auth-message auth-error" role="alert">{{ error }}</p>{% endif %}
+      {% if notice %}<p class="auth-message auth-notice" role="status">{{ notice }}</p>{% endif %}
+      {% if mode == "login" %}
+      <form method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" name="username" autocomplete="username" value="admin" required>
+        <label for="password">Mật khẩu quản trị</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+        <button class="primary" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
+      </form>
+      <a class="auth-link" href="{{ url_for('forgot') }}">Quên mật khẩu?</a>
+      {% elif mode == "forgot" %}
+      <form method="post" action="{{ url_for('forgot') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary" type="submit">Gửi liên kết qua Gmail</button>
+      </form>
+      <a class="auth-link" href="{{ url_for('login') }}">Quay lại đăng nhập</a>
+      {% elif token %}
+      <form method="post" action="{{ url_for('reset_password') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <label for="password">Mật khẩu mới</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+        <label for="confirm">Nhập lại mật khẩu mới</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" required>
+        <p class="field-hint">Sử dụng ít nhất 12 ký tự.</p>
+        <button class="primary" type="submit">Đặt mật khẩu mới</button>
+      </form>
+      {% else %}
+      <a class="auth-link" href="{{ url_for('forgot') }}">Yêu cầu liên kết mới</a>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

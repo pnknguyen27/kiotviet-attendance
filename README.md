@@ -18,6 +18,7 @@ Sau khi cài đặt theo mục 1, thêm mật khẩu truy cập web riêng trong
 
 ```env
 WEB_ACCESS_PASSWORD=mat_khau_rieng_cua_web
+WEB_ADMIN_EMAIL=
 ```
 
 Chạy:
@@ -26,14 +27,20 @@ Chạy:
 python web_app.py
 ```
 
-Mở [http://127.0.0.1:8000](http://127.0.0.1:8000). Đăng nhập bằng tên `admin` và mật khẩu WEB_ACCESS_PASSWORD. Nếu chưa thiết lập mật khẩu khi chạy trên máy cá nhân, chương trình tạo mật khẩu ngẫu nhiên tạm thời trong Terminal.
+Mở [http://127.0.0.1:8000](http://127.0.0.1:8000). Đăng nhập bằng tên `admin` và mật khẩu WEB_ACCESS_PASSWORD đã đặt lần đầu. Nếu chưa thiết lập mật khẩu khi chạy trên máy cá nhân, chương trình tạo mật khẩu ngẫu nhiên trong Terminal và lưu bản băm.
 
-Sau đó nhập tên gian hàng, tài khoản và mật khẩu KiotViet, chọn khoảng ngày, bấm **Tạo báo cáo Excel**, đợi xử lý và bấm **Tải file Excel**.
+Sau đó chọn khoảng ngày, bấm **Tạo báo cáo Excel**, đợi xử lý và bấm **Tải file Excel**. Chương trình tự đăng nhập KiotViet bằng KIOTVIET_RETAILER, KIOTVIET_USERNAME và KIOTVIET_PASSWORD trên máy chủ.
+
+### Quên mật khẩu quản trị
+
+Tại trang đăng nhập, bấm **Quên mật khẩu? → Gửi liên kết qua Gmail**. Email đặt lại mật khẩu được gửi đến WEB_ADMIN_EMAIL, hoặc SMTP_USER nếu WEB_ADMIN_EMAIL để trống. Mở liên kết trong 15 phút và đặt mật khẩu mới ít nhất 12 ký tự.
+
+Mật khẩu mới có hiệu lực ngay và được lưu dưới dạng băm trong thư mục riêng `.web-state/`. Các phiên đăng nhập cũ hết hiệu lực. WEB_ACCESS_PASSWORD chỉ dùng để khởi tạo lần đầu, mật khẩu đã đổi được giữ khi khởi động lại web trong cùng thư mục hoặc Codespace. Nếu xóa Codespace, cần cập nhật secret khởi tạo trước khi tạo lại.
 
 ### Truy cập từ nơi khác bằng GitHub Codespaces
 
 1. Tạo repository **Private** và đưa mã nguồn dự án lên GitHub (bao gồm thư mục `.devcontainer`, `templates`, `static`).
-2. Trong [Codespaces Secrets](https://github.com/settings/codespaces), tạo secret `WEB_ACCESS_PASSWORD` với một mật khẩu riêng mạnh và cấp quyền cho repository này.
+2. Trong [Codespaces Secrets](https://github.com/settings/codespaces), tạo các secret WEB_ACCESS_PASSWORD, KIOTVIET_RETAILER, KIOTVIET_USERNAME, KIOTVIET_PASSWORD, SMTP_USER và SMTP_PASSWORD với giá trị tương ứng, rồi cấp quyền cho repository này. Nếu Gmail dùng để nhận liên kết đặt lại mật khẩu khác địa chỉ SMTP_USER, thêm WEB_ADMIN_EMAIL. Các secret Codespaces độc lập với GitHub Actions Secrets.
 3. Mở repository → **Code → Codespaces → Create codespace**. Chờ cài đặt Python, Chromium và khởi động web tự động.
 4. Trong Codespace, mở tab **Ports**, tìm cổng 8000 và kiểm tra **Port Visibility = Private**. Bấm **Open in Browser**.
 5. Sao chép địa chỉ HTTPS được tạo để mở trên thiết bị khác bằng chính tài khoản GitHub đã tạo Codespace. Sau khi GitHub xác thực, đăng nhập web bằng `admin` và mật khẩu riêng.
@@ -46,7 +53,7 @@ Codespace phải đang hoạt động để truy cập web, có thể tự dừn
 
 - Giữ cả repository và cổng Codespaces ở chế độ Private. Bật xác minh hai bước cho GitHub.
 - Chỉ sử dụng đường dẫn HTTPS của Codespaces khi truy cập từ thiết bị khác. Web cục bộ chỉ lắng nghe trên 127.0.0.1.
-- Web yêu cầu mật khẩu riêng, kiểm tra yêu cầu tạo báo cáo và không lưu tài khoản KiotViet vào file hoặc nhật ký. Mỗi lượt chạy dùng phiên Chromium riêng.
+- Web yêu cầu đăng nhập quản trị; mật khẩu được lưu dưới dạng băm. Tài khoản KiotViet chỉ nằm trong cấu hình máy chủ và không được gửi xuống trình duyệt. Mỗi lượt chạy dùng phiên Chromium riêng.
 - File Excel tạm được xóa sau khi xử lý, bản tải xuống được giữ trong bộ nhớ tối đa 15 phút hoặc đến khi tạo báo cáo tiếp theo.
 - `.env`, file Excel, dữ liệu debug và thư viện cài đặt đã được đưa vào `.gitignore`. Chỉ cấu hình tài khoản dùng cho lịch email trong GitHub Actions Secrets.
 

@@ -1,9 +1,11 @@
-import base64
 import re
 import time
 import unittest
 from datetime import date
+from tempfile import TemporaryDirectory
 from threading import Event
+from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from web_app import create_app, months_between, select_dates
 
@@ -12,6 +14,15 @@ class WebReportTests(unittest.TestCase):
     def setUp(self):
         self.gate = Event()
         self.received = None
+        self.reset_links = []
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.state_dir = folder.name
+        environment = patch.dict("os.environ", {"KIOTVIET_RETAILER": "example",
+                                                "KIOTVIET_USERNAME": "tester",
+                                                "KIOTVIET_PASSWORD": "test-secret"})
+        environment.start()
+        self.addCleanup(environment.stop)
 
         def fake_generate(credentials, start, end, update):
             self.received = (credentials, start, end)
@@ -19,10 +30,18 @@ class WebReportTests(unittest.TestCase):
             self.gate.wait(3)
             return b"test-workbook", "Chi nhánh A: 1 ca"
 
-        self.app = create_app("web-test-password", fake_generate)
+        self.app = create_app("web-test-password", fake_generate, state_dir=self.state_dir,
+                              reset_sender=self.reset_links.append, base_url="http://127.0.0.1:8000")
         self.client = self.app.test_client()
-        self.auth = {"Authorization": "Basic " + base64.b64encode(
-            b"admin:web-test-password").decode()}
+
+    def form_csrf(self, path, client=None):
+        page = (client or self.client).get(path)
+        return re.search(r'name="csrf" value="([^"]+)"', page.get_data(as_text=True))[1]
+
+    def login(self, client=None, password="web-test-password"):
+        client = client or self.client
+        return client.post("/login", data={"csrf": self.form_csrf("/login", client),
+                                           "username": "admin", "password": password})
 
     def test_date_modes(self):
         today = date(2026, 12, 20)
@@ -36,32 +55,64 @@ class WebReportTests(unittest.TestCase):
             select_dates({"mode": "custom", "start": "2026-12-21", "end": "2026-12-22"}, today)
 
     def test_auth_csrf_job_and_download(self):
-        self.assertEqual(self.client.get("/").status_code, 401)
+        self.assertEqual(self.client.get("/").status_code, 302)
         self.assertEqual(self.client.get("/api/reports/current").status_code, 401)
-        page = self.client.get("/", headers=self.auth)
+        self.assertEqual(self.login().status_code, 302)
+        page = self.client.get("/")
         self.assertEqual(page.status_code, 200)
         self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertNotIn("test-secret", page.get_data(as_text=True))
+        self.assertNotIn('name="retailer"', page.get_data(as_text=True))
         token = re.search(r'name="csrf-token" content="([^"]+)"', page.get_data(as_text=True))[1]
-        headers = dict(self.auth, **{"X-CSRF-Token": token})
-        payload = {"retailer": "example", "username": "tester", "password": "test-secret", "mode": "manual"}
-        self.assertEqual(self.client.post("/api/reports", json=payload, headers=self.auth).status_code, 403)
-        self.assertEqual(self.client.post("/api/reports", json=dict(payload, retailer="https://bad.example"),
-                                          headers=headers).status_code, 400)
+        headers = {"X-CSRF-Token": token}
+        payload = {"mode": "manual", "retailer": "ignored", "password": "ignored"}
+        self.assertEqual(self.client.post("/api/reports", json=payload).status_code, 403)
+        self.assertEqual(self.client.post("/api/reports", json={"mode": "invalid"}, headers=headers).status_code, 400)
         response = self.client.post("/api/reports", json=payload, headers=headers)
         self.assertEqual(response.status_code, 202)
         job = response.json["id"]
         self.assertEqual(self.client.post("/api/reports", json=payload, headers=headers).status_code, 409)
-        self.assertEqual(self.client.get(f"/api/reports/{job}/download").status_code, 401)
+        anonymous = self.app.test_client()
+        self.assertEqual(anonymous.get(f"/api/reports/{job}/download").status_code, 401)
         self.gate.set()
         for _ in range(50):
-            status = self.client.get(f"/api/reports/{job}", headers=self.auth)
+            status = self.client.get(f"/api/reports/{job}")
             if status.json["state"] == "done":
                 break
             time.sleep(.02)
         self.assertEqual(status.json["state"], "done")
         self.assertNotIn("test-secret", status.get_data(as_text=True))
         self.assertNotIn("content", status.json)
-        self.assertEqual(self.client.get("/api/reports/current", headers=self.auth).json["id"], job)
-        download = self.client.get(f"/api/reports/{job}/download", headers=self.auth)
+        self.assertEqual(self.received[0].password, "test-secret")
+        self.assertEqual(self.received[0].retailer, "example")
+        self.assertEqual(self.client.get("/api/reports/current").json["id"], job)
+        download = self.client.get(f"/api/reports/{job}/download")
         self.assertEqual(download.data, b"test-workbook")
         self.assertIn("attachment", download.headers["Content-Disposition"])
+
+    def test_reset_revokes_old_password_and_sessions(self):
+        self.assertEqual(self.login().status_code, 302)
+        visitor = self.app.test_client()
+        csrf = self.form_csrf("/forgot", visitor)
+        self.assertEqual(visitor.post("/forgot", data={"csrf": csrf}).status_code, 200)
+        self.assertEqual(len(self.reset_links), 1)
+        self.assertEqual(visitor.post("/forgot", data={"csrf": csrf}).status_code, 429)
+        link = urlsplit(self.reset_links[0])
+        path = link.path + "?" + link.query
+        page = visitor.get(path)
+        self.assertEqual(page.status_code, 200)
+        body = page.get_data(as_text=True)
+        token = re.search(r'name="token" value="([^"]+)"', body)[1]
+        csrf = re.search(r'name="csrf" value="([^"]+)"', body)[1]
+        self.assertEqual(visitor.post("/reset", data={"token": token, "csrf": csrf,
+                                                        "password": "short", "confirm": "short"}).status_code, 400)
+        new_password = "new-web-password"
+        self.assertEqual(visitor.post("/reset", data={"token": token, "csrf": csrf,
+                                                        "password": new_password, "confirm": new_password}).status_code, 200)
+        self.assertEqual(visitor.get(path).status_code, 400)
+        self.assertEqual(self.client.get("/api/reports/current").status_code, 401)
+        self.assertEqual(self.login(visitor).status_code, 401)
+        self.assertEqual(self.login(visitor, new_password).status_code, 302)
+        restarted = create_app("web-test-password", state_dir=self.state_dir,
+                               base_url="http://127.0.0.1:8000").test_client()
+        self.assertEqual(self.login(restarted, new_password).status_code, 302)

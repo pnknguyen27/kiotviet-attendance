@@ -6,7 +6,6 @@ const first = start.value;
 const today = end.max;
 const button = document.querySelector("#submit");
 const error = document.querySelector("#form-error");
-const password = document.querySelector("#password");
 const tag = document.querySelector("#status-tag");
 const message = document.querySelector("#status-message");
 const loading = document.querySelector("#loading");
@@ -36,13 +35,6 @@ form.querySelectorAll('input[name="mode"], input[type="date"]').forEach(input =>
   input.addEventListener("change", updateRange);
 });
 updateRange();
-
-document.querySelector("#toggle-password").addEventListener("click", event => {
-  const show = password.type === "password";
-  password.type = show ? "text" : "password";
-  event.target.textContent = show ? "Ẩn" : "Hiện";
-  event.target.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
-});
 
 function setState(state, text) {
   tag.dataset.state = state;
@@ -92,9 +84,6 @@ form.addEventListener("submit", async event => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Không thể tạo báo cáo.");
-    password.value = "";
-    password.type = "password";
-    document.querySelector("#toggle-password").textContent = "Hiện";
     await poll(data.id);
   } catch (err) {
     setState("error", err.message || "Có lỗi kết nối. Hãy thử lại.");

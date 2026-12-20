@@ -2,7 +2,6 @@
 
 import io
 import os
-import re
 import secrets
 import traceback
 from datetime import date, datetime
@@ -11,13 +10,14 @@ from tempfile import TemporaryDirectory
 from threading import Lock, Thread, Timer
 from zoneinfo import ZoneInfo
 
-from flask import Flask, Response, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, render_template, request, send_file
 from playwright.sync_api import sync_playwright
 from waitress import serve
 
-from config import OUTPUT
+from config import OUTPUT, required
 from excel_processor import report
 from kiotviet_bot import KiotVietCredentials, collect
+from web_auth import csrf_token, public_base_url, register_auth, send_reset_email, valid_csrf
 
 VIETNAM = ZoneInfo("Asia/Ho_Chi_Minh")
 RESULT_TTL = 15 * 60
@@ -80,23 +80,13 @@ def generate_report(credentials, start, end, update):
             browser.close()
 
 
-def create_app(access_password, report_generator=generate_report):
-    if not access_password:
-        raise ValueError("WEB_ACCESS_PASSWORD chưa được cấu hình.")
+def create_app(access_password, report_generator=generate_report, *,
+               state_dir=Path(".web-state"), reset_sender=send_reset_email, base_url=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
-    csrf_token = secrets.token_urlsafe(32)
     lock = Lock()
     jobs = {}
-
-    @app.before_request
-    def authenticate():
-        auth = request.authorization
-        if not auth or auth.type != "basic" or auth.username != "admin" or not secrets.compare_digest(
-            (auth.password or "").encode("utf-8"), access_password.encode("utf-8")
-        ):
-            return Response("Yêu cầu đăng nhập", 401,
-                            {"WWW-Authenticate": 'Basic realm="Bao cao cham cong", charset="UTF-8"'})
+    register_auth(app, access_password, state_dir, reset_sender, base_url or public_base_url())
 
     @app.after_request
     def security_headers(response):
@@ -114,7 +104,7 @@ def create_app(access_password, report_generator=generate_report):
     @app.get("/")
     def index():
         today = datetime.now(VIETNAM).date()
-        return render_template("index.html", csrf=csrf_token, today=today.isoformat(),
+        return render_template("index.html", csrf=csrf_token(), today=today.isoformat(),
                                first=today.replace(day=1).isoformat())
 
     def expire(job_id):
@@ -149,23 +139,21 @@ def create_app(access_password, report_generator=generate_report):
 
     @app.post("/api/reports")
     def start_report():
-        if not secrets.compare_digest(request.headers.get("X-CSRF-Token", ""), csrf_token):
+        if not valid_csrf(request.headers.get("X-CSRF-Token", "")):
             return jsonify(error="Phiên không hợp lệ. Hãy tải lại trang."), 403
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return jsonify(error="Dữ liệu không hợp lệ."), 400
-        retailer = data.get("retailer")
-        username = data.get("username")
-        password = data.get("password")
-        if not all(isinstance(value, str) and value.strip() for value in (retailer, username, password)):
-            return jsonify(error="Nhập đầy đủ thông tin KiotViet."), 400
-        retailer = retailer.strip()
-        if not re.fullmatch(r"[a-zA-Z0-9-]{1,63}", retailer):
-            return jsonify(error="Tên gian hàng chỉ gồm chữ, số và dấu gạch ngang."), 400
         try:
             start, end = select_dates(data)
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
+        try:
+            credentials = KiotVietCredentials(
+                required("KIOTVIET_RETAILER"), required("KIOTVIET_USERNAME"), required("KIOTVIET_PASSWORD")
+            )
+        except ValueError:
+            return jsonify(error="Máy chủ chưa cấu hình tài khoản KiotViet."), 503
         with lock:
             if any(job["state"] == "running" for job in jobs.values()):
                 return jsonify(error="Một báo cáo đang được xử lý. Vui lòng chờ."), 409
@@ -173,7 +161,6 @@ def create_app(access_password, report_generator=generate_report):
             job_id = secrets.token_urlsafe(24)
             jobs[job_id] = {"state": "running", "message": "Đang chuẩn bị báo cáo…",
                             "start": start.isoformat(), "end": end.isoformat()}
-        credentials = KiotVietCredentials(retailer, username.strip(), password)
         worker = Thread(target=run_job, args=(job_id, credentials, start, end), daemon=True)
         worker.start()
         return jsonify(id=job_id), 202
@@ -207,7 +194,7 @@ def create_app(access_password, report_generator=generate_report):
 
 if __name__ == "__main__":
     password = os.getenv("WEB_ACCESS_PASSWORD")
-    if not password:
+    if not password and not Path(".web-state/admin-password.hash").is_file():
         if os.getenv("CODESPACES") == "true":
             raise SystemExit("Hãy tạo Codespaces secret WEB_ACCESS_PASSWORD trước khi chạy.")
         password = secrets.token_urlsafe(24)
