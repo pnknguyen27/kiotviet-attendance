@@ -40,7 +40,7 @@ Mật khẩu mới có hiệu lực ngay và được lưu dưới dạng băm t
 ### Truy cập từ nơi khác bằng GitHub Codespaces
 
 1. Tạo repository **Private** và đưa mã nguồn dự án lên GitHub (bao gồm thư mục `.devcontainer`, `templates`, `static`).
-2. Trong [Codespaces Secrets](https://github.com/settings/codespaces), tạo các secret WEB_ACCESS_PASSWORD, KIOTVIET_RETAILER, KIOTVIET_USERNAME, KIOTVIET_PASSWORD, SMTP_USER và SMTP_PASSWORD với giá trị tương ứng, rồi cấp quyền cho repository này. Nếu Gmail dùng để nhận liên kết đặt lại mật khẩu khác địa chỉ SMTP_USER, thêm WEB_ADMIN_EMAIL. Các secret Codespaces độc lập với GitHub Actions Secrets.
+2. Trong repository → **Settings → Secrets and variables → Codespaces**, đảm bảo đã có các secret WEB_ACCESS_PASSWORD, KIOTVIET_RETAILER, KIOTVIET_USERNAME, KIOTVIET_PASSWORD, SMTP_USER và SMTP_PASSWORD. Nếu Gmail dùng để nhận liên kết đặt lại mật khẩu khác địa chỉ SMTP_USER, thêm WEB_ADMIN_EMAIL. Các secret Codespaces độc lập với GitHub Actions Secrets.
 3. Mở repository → **Code → Codespaces → Create codespace**. Chờ cài đặt Python, Chromium và khởi động web tự động.
 4. Trong Codespace, mở tab **Ports**, tìm cổng 8000 và kiểm tra **Port Visibility = Private**. Bấm **Open in Browser**.
 5. Sao chép địa chỉ HTTPS được tạo để mở trên thiết bị khác bằng chính tài khoản GitHub đã tạo Codespace. Sau khi GitHub xác thực, đăng nhập web bằng `admin` và mật khẩu riêng.
