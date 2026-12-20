@@ -47,6 +47,16 @@ Mật khẩu mới có hiệu lực ngay và được lưu dưới dạng băm t
 
 Nếu web chưa mở, chạy `python web_app.py` trong Terminal của Codespace. Nếu vừa thêm secret, khởi động lại Codespace.
 
+Nếu việc cài đặt ban đầu bị dừng do lỗi kho gói Yarn, chạy trong Terminal của Codespace:
+
+```bash
+git pull --ff-only
+bash .devcontainer/setup.sh
+bash .devcontainer/start-web.sh
+```
+
+Script cài Chromium từ kho Debian chính thức có xác thực chữ ký. Không cần thay đổi các nguồn phần mềm khác.
+
 Codespace phải đang hoạt động để truy cập web, có thể tự dừng khi không sử dụng và chịu hạn mức giờ chạy của GitHub. Khi cần, mở Codespace lại từ [github.com/codespaces](https://github.com/codespaces). Lịch GitHub Actions ở mục 5 hoạt động độc lập. GitHub Pages chỉ phục vụ website tĩnh nên không chạy được Python/Chromium của dự án.
 
 ### Bảo mật

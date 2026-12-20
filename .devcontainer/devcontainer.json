@@ -8,6 +8,6 @@
       "onAutoForward": "notify"
     }
   },
-  "postCreateCommand": "python -m pip install -r requirements.txt && python -m playwright install --with-deps --only-shell chromium",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
   "postStartCommand": "bash .devcontainer/start-web.sh"
 }
