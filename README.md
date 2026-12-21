@@ -69,7 +69,9 @@ Codespace phải đang hoạt động để truy cập web, có thể tự dừn
 - File Excel tạm được xóa sau khi xử lý, bản tải xuống chỉ dùng được trong phiên quản trị đã tạo báo cáo, tối đa 15 phút hoặc đến khi tạo báo cáo tiếp theo hay đăng xuất. Mỗi báo cáo cho phép gửi tới tối đa 3 địa chỉ/lượt gửi để hạn chế gửi nhầm và lạm dụng SMTP.
 - `.env`, file Excel, dữ liệu debug và thư viện cài đặt đã được đưa vào `.gitignore`. Chỉ cấu hình tài khoản dùng cho lịch email trong GitHub Actions Secrets.
 
-GitHub Pages miễn phí chỉ chạy HTML, CSS và JavaScript tĩnh. Web này cần máy chủ Python và Chromium, nên việc công khai repository không tự tạo được một máy chủ web GitHub Pages. Codespaces có hạn mức sử dụng miễn phí theo tài khoản, dừng khi không sử dụng. Nếu cần web hoạt động liên tục, cần dịch vụ hosting hỗ trợ Python và trình duyệt máy chủ. Lịch gửi tự động vẫn cần tài khoản KiotViet riêng trong GitHub Actions Secrets; web không đọc tài khoản đó. Nếu repository Public, workflow không tải artifact debug chứa dữ liệu nhạy cảm.
+GitHub Pages miễn phí chỉ chạy HTML, CSS và JavaScript tĩnh. [Cổng truy cập chấm công](https://pnknguyen27.github.io/kiotviet-attendance/) được xuất bản từ thư mục `docs/`. Trang này dẫn đến ứng dụng Python/Chromium đã chạy trên Codespaces Private và có liên kết khởi động lại Codespace khi cần. Không nhập mật khẩu tại trang GitHub Pages.
+
+Codespaces có hạn mức sử dụng miễn phí theo tài khoản, dừng khi không sử dụng. Nếu cần web hoạt động liên tục, cần dịch vụ hosting hỗ trợ Python và trình duyệt máy chủ. Lịch gửi tự động vẫn cần tài khoản KiotViet riêng trong GitHub Actions Secrets; web không đọc tài khoản đó. Nếu repository Public, workflow không tải artifact debug chứa dữ liệu nhạy cảm.
 
 ## 1. Cài đặt lần đầu
 
