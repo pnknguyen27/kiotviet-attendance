@@ -4,7 +4,7 @@ Chương trình đăng nhập KiotViet bằng trình duyệt, tải bảng chấ
 
 ## Giao diện web
 
-Web có ba chế độ và tạo báo cáo Excel để tải trực tiếp, độc lập với lịch gửi email.
+Web có ba chế độ, cho phép tải Excel trực tiếp hoặc nhập địa chỉ Gmail để nhận file. Web hoạt động độc lập với lịch gửi email.
 
 | Chế độ | Khoảng dữ liệu |
 |---|---|
@@ -29,7 +29,9 @@ python web_app.py
 
 Mở [http://127.0.0.1:8000](http://127.0.0.1:8000). Đăng nhập bằng tên `admin` và mật khẩu WEB_ACCESS_PASSWORD đã đặt lần đầu. Nếu chưa thiết lập mật khẩu khi chạy trên máy cá nhân, chương trình tạo mật khẩu ngẫu nhiên trong Terminal và lưu bản băm.
 
-Sau đó chọn khoảng ngày, bấm **Tạo báo cáo Excel**, đợi xử lý và bấm **Tải file Excel**. Chương trình tự đăng nhập KiotViet bằng KIOTVIET_RETAILER, KIOTVIET_USERNAME và KIOTVIET_PASSWORD trên máy chủ.
+Sau đó nhập tên gian hàng, tên tài khoản và mật khẩu KiotViet, chọn khoảng ngày, bấm **Đăng nhập & tạo báo cáo**. Khi báo cáo sẵn sàng, chọn **Tải file Excel** hoặc nhập Gmail vào ô nhận báo cáo và bấm **Gửi file qua email**.
+
+Web sử dụng tài khoản KiotViet anh nhập cho mỗi lượt tạo báo cáo. Các thông tin đăng nhập chỉ được giữ trong bộ nhớ của lượt xử lý và giải phóng khi kết thúc; không ghi vào file .env, cookie, cơ sở dữ liệu hoặc nhật ký. Mật khẩu được xóa khỏi form ngay khi gửi yêu cầu.
 
 ### Quên mật khẩu quản trị
 
@@ -40,7 +42,7 @@ Mật khẩu mới có hiệu lực ngay và được lưu dưới dạng băm t
 ### Truy cập từ nơi khác bằng GitHub Codespaces
 
 1. Tạo repository **Private** và đưa mã nguồn dự án lên GitHub (bao gồm thư mục `.devcontainer`, `templates`, `static`).
-2. Trong repository → **Settings → Secrets and variables → Codespaces**, đảm bảo đã có các secret WEB_ACCESS_PASSWORD, KIOTVIET_RETAILER, KIOTVIET_USERNAME, KIOTVIET_PASSWORD, SMTP_USER và SMTP_PASSWORD. Nếu Gmail dùng để nhận liên kết đặt lại mật khẩu khác địa chỉ SMTP_USER, thêm WEB_ADMIN_EMAIL. Các secret Codespaces độc lập với GitHub Actions Secrets.
+2. Trong repository → **Settings → Secrets and variables → Codespaces**, đảm bảo đã có các secret WEB_ACCESS_PASSWORD, SMTP_USER và SMTP_PASSWORD. Nếu Gmail dùng để nhận liên kết đặt lại mật khẩu khác địa chỉ SMTP_USER, thêm WEB_ADMIN_EMAIL. Web không cần KiotViet Secrets trong Codespaces. Các secret Codespaces độc lập với GitHub Actions Secrets.
 3. Mở repository → **Code → Codespaces → Create codespace**. Chờ cài đặt Python, Chromium và khởi động web tự động.
 4. Trong Codespace, mở tab **Ports**, tìm cổng 8000 và kiểm tra **Port Visibility = Private**. Bấm **Open in Browser**.
 5. Sao chép địa chỉ HTTPS được tạo để mở trên thiết bị khác bằng chính tài khoản GitHub đã tạo Codespace. Sau khi GitHub xác thực, đăng nhập web bằng `admin` và mật khẩu riêng.
@@ -61,11 +63,13 @@ Codespace phải đang hoạt động để truy cập web, có thể tự dừn
 
 ### Bảo mật
 
-- Giữ cả repository và cổng Codespaces ở chế độ Private. Bật xác minh hai bước cho GitHub.
+- Ưu tiên giữ repository và cổng Codespaces ở chế độ Private. Nếu công khai mã nguồn, vẫn giữ cổng Codespaces ở chế độ Private và giữ thông tin bí mật trong Secrets. Bật xác minh hai bước cho GitHub.
 - Chỉ sử dụng đường dẫn HTTPS của Codespaces khi truy cập từ thiết bị khác. Web cục bộ chỉ lắng nghe trên 127.0.0.1.
-- Web yêu cầu đăng nhập quản trị; mật khẩu được lưu dưới dạng băm. Tài khoản KiotViet chỉ nằm trong cấu hình máy chủ và không được gửi xuống trình duyệt. Mỗi lượt chạy dùng phiên Chromium riêng.
-- File Excel tạm được xóa sau khi xử lý, bản tải xuống được giữ trong bộ nhớ tối đa 15 phút hoặc đến khi tạo báo cáo tiếp theo.
+- Web yêu cầu đăng nhập quản trị; mật khẩu quản trị được lưu dưới dạng băm. Tài khoản KiotViet do người dùng nhập chỉ tồn tại trong RAM của lượt chạy. Mỗi lượt dùng phiên Chromium riêng.
+- File Excel tạm được xóa sau khi xử lý, bản tải xuống chỉ dùng được trong phiên quản trị đã tạo báo cáo, tối đa 15 phút hoặc đến khi tạo báo cáo tiếp theo hay đăng xuất. Mỗi báo cáo cho phép gửi tới tối đa 3 địa chỉ/lượt gửi để hạn chế gửi nhầm và lạm dụng SMTP.
 - `.env`, file Excel, dữ liệu debug và thư viện cài đặt đã được đưa vào `.gitignore`. Chỉ cấu hình tài khoản dùng cho lịch email trong GitHub Actions Secrets.
+
+GitHub Pages miễn phí chỉ chạy HTML, CSS và JavaScript tĩnh. Web này cần máy chủ Python và Chromium, nên việc công khai repository không tự tạo được một máy chủ web GitHub Pages. Codespaces có hạn mức sử dụng miễn phí theo tài khoản, dừng khi không sử dụng. Nếu cần web hoạt động liên tục, cần dịch vụ hosting hỗ trợ Python và trình duyệt máy chủ. Lịch gửi tự động vẫn cần tài khoản KiotViet riêng trong GitHub Actions Secrets; web không đọc tài khoản đó. Nếu repository Public, workflow không tải artifact debug chứa dữ liệu nhạy cảm.
 
 ## 1. Cài đặt lần đầu
 

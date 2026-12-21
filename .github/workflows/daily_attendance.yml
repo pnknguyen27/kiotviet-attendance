@@ -73,7 +73,7 @@ jobs:
           KV_EXPORT: ${{ vars.KV_EXPORT }}
           KV_CONFIRM: ${{ vars.KV_CONFIRM }}
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: failure() && github.event.repository.private
         with:
           name: attendance-debug
           path: debug/

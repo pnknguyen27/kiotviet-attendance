@@ -26,3 +26,6 @@ label:not(.mode){display:block;font-size:13px;font-weight:650;margin-bottom:7px}
 body:not(.auth-body) main{margin:0 auto}
 .auth-body{grid-template-columns:minmax(0,1fr)}
 .auth-main{align-self:center}
+.credential-note{color:var(--muted);font-size:12px;margin-top:14px;padding-top:11px;border-top:1px solid var(--border)}
+.secondary-button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:10px 14px;border:1px solid var(--accent);border-radius:7px;background:white;color:var(--accent);font:inherit;font-weight:650;cursor:pointer;margin-top:9px}.secondary-button:hover{background:#edf8f5}.secondary-button:disabled{opacity:.55;cursor:wait}
+.email-status{font-size:12px;margin-top:8px;color:var(--muted)}.email-status[data-state=done]{color:#126748}.email-status[data-state=error]{color:#a13c27}

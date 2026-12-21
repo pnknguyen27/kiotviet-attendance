@@ -48,7 +48,7 @@ def valid_csrf(value):
     )
 
 
-def register_auth(app, bootstrap_password, state_dir, reset_sender, base_url):
+def register_auth(app, bootstrap_password, state_dir, reset_sender, base_url, on_logout=None):
     state_dir = Path(state_dir)
     state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     password_file = state_dir / "admin-password.hash"
@@ -93,6 +93,7 @@ def register_auth(app, bootstrap_password, state_dir, reset_sender, base_url):
             if request.path.startswith("/api/"):
                 return jsonify(error="Phiên đăng nhập đã hết hạn."), 401
             return redirect(url_for("login"))
+        session.setdefault("sid", secrets.token_urlsafe(24))
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -115,6 +116,7 @@ def register_auth(app, bootstrap_password, state_dir, reset_sender, base_url):
             failed_logins.clear()
             session.clear()
             session["admin"] = generation()
+            session["sid"] = secrets.token_urlsafe(24)
             session.permanent = True
         return redirect(url_for("index"))
 
@@ -122,6 +124,8 @@ def register_auth(app, bootstrap_password, state_dir, reset_sender, base_url):
     def logout():
         if not valid_csrf(request.form.get("csrf")):
             return "Phiên không hợp lệ.", 403
+        if on_logout and session.get("sid"):
+            on_logout(session["sid"])
         session.clear()
         return redirect(url_for("login"))
 

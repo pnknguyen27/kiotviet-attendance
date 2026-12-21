@@ -14,7 +14,7 @@
     <nav aria-label="Điều hướng">
       <a class="nav-active" href="/" aria-current="page">Tạo báo cáo</a>
     </nav>
-    <div class="privacy"><span class="privacy-dot"></span><div><strong>Không gian riêng tư</strong><p>Tài khoản KiotViet được cấu hình trên máy chủ.</p></div></div>
+    <div class="privacy"><span class="privacy-dot"></span><div><strong>Không gian riêng tư</strong><p>Thông tin đăng nhập chỉ dùng trong lần tạo báo cáo.</p></div></div>
     <form class="logout-form" action="{{ url_for('logout') }}" method="post">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button type="submit">Đăng xuất</button>
@@ -26,10 +26,19 @@
       <div class="date-chip"><span>Giờ Việt Nam</span><strong id="today-label">{{ today }}</strong></div>
     </header>
     <div class="layout">
-      <form id="report-form" autocomplete="off">
+      <form id="report-form" method="post" action="/api/reports" autocomplete="off">
+        <section class="card">
+          <div class="section-heading"><div><h2>Đăng nhập KiotViet</h2><p>Tài khoản có quyền xem bảng chấm công.</p></div></div>
+          <label for="retailer">Tên gian hàng</label>
+          <div class="suffix-field"><input id="retailer" name="retailer" placeholder="tengianhang" required maxlength="63" pattern="[a-zA-Z0-9-]+" autocomplete="off" autocapitalize="none"><span>.kiotviet.vn</span></div>
+          <div class="field-grid">
+            <div><label for="username">Tên đăng nhập</label><input id="username" name="username" placeholder="Tên tài khoản KiotViet" required autocomplete="off"></div>
+            <div><label for="password">Mật khẩu</label><div class="password-field"><input id="password" name="password" type="password" placeholder="Mật khẩu KiotViet" required autocomplete="new-password"><button type="button" id="toggle-password" class="text-button" aria-label="Hiện mật khẩu">Hiện</button></div></div>
+          </div>
+          <div class="credential-note">Mật khẩu được xóa khỏi form khi gửi yêu cầu và chỉ dùng trong RAM để tạo báo cáo.</div>
+        </section>
         <section class="card">
           <div class="section-heading"><div><h2>Khoảng thời gian</h2><p>Chọn kiểu báo cáo và ngày cần lấy dữ liệu.</p></div></div>
-          <div class="connection-note"><span class="privacy-dot"></span> Đăng nhập KiotViet tự động bằng cấu hình máy chủ khi tạo báo cáo.</div>
           <fieldset class="modes">
             <legend class="sr-only">Kiểu báo cáo</legend>
             <label class="mode"><input type="radio" name="mode" value="today"><span><strong>Hôm nay</strong><small>Chấm công trong ngày</small></span></label>
@@ -43,19 +52,26 @@
             <p class="field-hint">Chọn hai ngày giống nhau để lấy một ngày cụ thể.</p>
           </div>
         </section>
-        <div class="actions"><p id="form-error" role="alert"></p><button class="primary" id="submit" type="submit">Tạo báo cáo Excel <span aria-hidden="true">→</span></button></div>
+        <div class="actions"><p id="form-error" role="alert"></p><button class="primary" id="submit" type="submit">Đăng nhập &amp; tạo báo cáo <span aria-hidden="true">→</span></button></div>
       </form>
       <aside class="result-column">
         <section class="card result-card" aria-live="polite">
           <div class="result-icon" aria-hidden="true">XLS</div>
           <span class="status-tag" id="status-tag">Sẵn sàng</span>
           <h2>Kết quả báo cáo</h2>
-          <p id="status-message">Chọn khoảng thời gian và tạo báo cáo để tải file Excel.</p>
+          <p id="status-message">Nhập tài khoản và khoảng thời gian để tạo báo cáo.</p>
           <div id="loading" class="loading" hidden><div></div></div>
           <div id="result" hidden>
             <p class="file-name">BẢNG CHẤM CÔNG CHT.xlsx</p>
             <pre id="summary"></pre>
             <a id="download" class="primary download" href="#">Tải file Excel <span aria-hidden="true">↓</span></a>
+            <div class="divider"></div>
+            <form id="email-form" method="post" autocomplete="off">
+              <label for="recipient">Hoặc nhận báo cáo qua Gmail</label>
+              <input id="recipient" name="email" type="email" placeholder="email@gmail.com" required autocomplete="off">
+              <button class="secondary-button" id="email-submit" type="submit">Gửi file qua email <span aria-hidden="true">→</span></button>
+              <p id="email-status" class="email-status" role="status"></p>
+            </form>
             <small class="expiry">File có thể tải trong 15 phút.</small>
           </div>
         </section>

@@ -15,6 +15,7 @@ class WebReportTests(unittest.TestCase):
         self.gate = Event()
         self.received = None
         self.reset_links = []
+        self.report_emails = []
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.state_dir = folder.name
@@ -31,7 +32,9 @@ class WebReportTests(unittest.TestCase):
             return b"test-workbook", "Chi nhánh A: 1 ca"
 
         self.app = create_app("web-test-password", fake_generate, state_dir=self.state_dir,
-                              reset_sender=self.reset_links.append, base_url="http://127.0.0.1:8000")
+                              reset_sender=self.reset_links.append,
+                              report_sender=lambda *args: self.report_emails.append(args),
+                              base_url="http://127.0.0.1:8000")
         self.client = self.app.test_client()
 
     def form_csrf(self, path, client=None):
@@ -62,18 +65,23 @@ class WebReportTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("no-store", page.headers["Cache-Control"])
         self.assertNotIn("test-secret", page.get_data(as_text=True))
-        self.assertNotIn('name="retailer"', page.get_data(as_text=True))
+        self.assertIn('name="retailer"', page.get_data(as_text=True))
         token = re.search(r'name="csrf-token" content="([^"]+)"', page.get_data(as_text=True))[1]
         headers = {"X-CSRF-Token": token}
-        payload = {"mode": "manual", "retailer": "ignored", "password": "ignored"}
+        payload = {"mode": "manual", "retailer": "submitted", "username": "web-user", "password": "web-secret"}
         self.assertEqual(self.client.post("/api/reports", json=payload).status_code, 403)
         self.assertEqual(self.client.post("/api/reports", json={"mode": "invalid"}, headers=headers).status_code, 400)
+        self.assertEqual(self.client.post("/api/reports", json={"mode": "manual"}, headers=headers).status_code, 400)
+        self.assertEqual(self.client.post("/api/reports", json=dict(payload, retailer="https://bad.example"), headers=headers).status_code, 400)
         response = self.client.post("/api/reports", json=payload, headers=headers)
         self.assertEqual(response.status_code, 202)
         job = response.json["id"]
         self.assertEqual(self.client.post("/api/reports", json=payload, headers=headers).status_code, 409)
         anonymous = self.app.test_client()
         self.assertEqual(anonymous.get(f"/api/reports/{job}/download").status_code, 401)
+        self.assertEqual(self.login(anonymous).status_code, 302)
+        self.assertIsNone(anonymous.get("/api/reports/current").json["id"])
+        self.assertEqual(anonymous.get(f"/api/reports/{job}/download").status_code, 404)
         self.gate.set()
         for _ in range(50):
             status = self.client.get(f"/api/reports/{job}")
@@ -82,13 +90,29 @@ class WebReportTests(unittest.TestCase):
             time.sleep(.02)
         self.assertEqual(status.json["state"], "done")
         self.assertNotIn("test-secret", status.get_data(as_text=True))
+        self.assertNotIn("web-secret", status.get_data(as_text=True))
         self.assertNotIn("content", status.json)
-        self.assertEqual(self.received[0].password, "test-secret")
-        self.assertEqual(self.received[0].retailer, "example")
+        self.assertEqual(self.received[0].password, "web-secret")
+        self.assertEqual(self.received[0].retailer, "submitted")
         self.assertEqual(self.client.get("/api/reports/current").json["id"], job)
         download = self.client.get(f"/api/reports/{job}/download")
         self.assertEqual(download.data, b"test-workbook")
         self.assertIn("attachment", download.headers["Content-Disposition"])
+        email_url = f"/api/reports/{job}/email"
+        self.assertEqual(self.client.post(email_url, json={"email": "receiver@example.com"}).status_code, 403)
+        self.assertEqual(self.client.post(email_url, json={"email": "one@example.com,two@example.com"}, headers=headers).status_code, 400)
+        self.assertEqual(self.client.post(email_url, json={"email": "receiver@example.com"}, headers=headers).status_code, 200)
+        self.assertEqual(self.report_emails[0][0], b"test-workbook")
+        self.assertEqual(self.report_emails[0][-1], "receiver@example.com")
+        other_page = anonymous.get("/")
+        other_token = re.search(r'name="csrf-token" content="([^"]+)"', other_page.get_data(as_text=True))[1]
+        self.assertEqual(anonymous.post(email_url, json={"email": "other@example.com"},
+                                       headers={"X-CSRF-Token": other_token}).status_code, 404)
+        self.assertEqual(len(self.report_emails), 1)
+        self.assertEqual(self.client.post("/logout", data={"csrf": token}).status_code, 302)
+        self.assertEqual(self.login().status_code, 302)
+        self.assertIsNone(self.client.get("/api/reports/current").json["id"])
+        self.assertEqual(self.client.get(f"/api/reports/{job}/download").status_code, 404)
 
     def test_reset_revokes_old_password_and_sessions(self):
         self.assertEqual(self.login().status_code, 302)
